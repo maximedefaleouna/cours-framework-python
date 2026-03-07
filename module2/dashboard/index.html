@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dashboard de Surveillance</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+      h2 {
+        margin-top: 30px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 10px;
+      }
+      th,
+      td {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: center;
+      }
+      th {
+        background-color: #eee;
+      }
+      .alerte {
+        color: red;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Dashboard Surveillance</h1>
+
+    <div>
+      <label>Client ID: <input type="number" id="client_id" value="1" /></label>
+      <label
+        >Nom: <input type="text" id="client_nom" value="Utilisateur1"
+      /></label>
+      <button id="connect_btn">Se connecter</button>
+    </div>
+
+    <h2>Préférences</h2>
+    <div id="prefs">
+      <p>Cochez les villes et définissez les seuils :</p>
+      <div id="villes_form"></div>
+      <button id="save_prefs_btn">Enregistrer Préférences</button>
+    </div>
+
+    <h2>Mesures en direct</h2>
+    <table id="mesures_table">
+      <thead>
+        <tr>
+          <th>Capteur</th>
+          <th>Valeur</th>
+          <th>Unité</th>
+          <th>Heure</th>
+          <th>État</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <h2>Alertes</h2>
+    <table id="alertes_table">
+      <thead>
+        <tr>
+          <th>Capteur</th>
+          <th>Valeur</th>
+          <th>Niveau</th>
+          <th>Message</th>
+          <th>Heure</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <script>
+      const villes_togo = [
+        "Lomé",
+        "Sokodé",
+        "Kara",
+        "Kpalimé",
+        "Aného",
+        "Atakpamé",
+        "Bafilo",
+        "Dapaong",
+      ];
+      let ws;
+
+      // Génération du formulaire des villes
+      const villes_form_div = document.getElementById("villes_form");
+      villes_togo.forEach((ville) => {
+        villes_form_div.innerHTML += `
+        <div>
+            <input type="checkbox" id="chk_${ville}" checked> ${ville}
+            Min: <input type="number" id="min_${ville}" value="25" style="width:50px">
+            Max: <input type="number" id="max_${ville}" value="35" style="width:50px">
+        </div>`;
+      });
+
+      // Connexion WebSocket
+      document.getElementById("connect_btn").onclick = () => {
+        const client_id = document.getElementById("client_id").value;
+        const nom = document.getElementById("client_nom").value;
+        ws = new WebSocket(
+          `ws://localhost:8888/ws?client_id=${client_id}&nom=${nom}`,
+        );
+
+        ws.onopen = () => {
+          console.log("[Dashboard] Connecté au serveur");
+        };
+
+        ws.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          if (data.type === "mesure") {
+            ajouterMesure(data);
+          } else if (data.type === "alerte") {
+            ajouterAlerte(data);
+          } else if (data.type === "confirmation") {
+            console.log(data.message);
+          }
+        };
+
+        ws.onclose = () => {
+          console.log("[Dashboard] Déconnecté du serveur");
+        };
+      };
+
+      // Enregistrer les préférences
+      document.getElementById("save_prefs_btn").onclick = () => {
+        const villes = {};
+        villes_togo.forEach((ville) => {
+          const checked = document.getElementById(`chk_${ville}`).checked;
+          if (checked) {
+            villes[ville] = {
+              seuil_min: parseFloat(
+                document.getElementById(`min_${ville}`).value,
+              ),
+              seuil_max: parseFloat(
+                document.getElementById(`max_${ville}`).value,
+              ),
+            };
+          }
+        });
+        ws.send(JSON.stringify({ type: "preferences", villes }));
+        console.log("[Dashboard] Préférences envoyées", villes);
+      };
+
+      // Fonctions pour afficher les mesures et alertes
+      function ajouterMesure(m) {
+        const tbody = document.querySelector("#mesures_table tbody");
+        const row = document.createElement("tr");
+        const etat = m.valeur < 25 || m.valeur > 35 ? "⚠️" : "OK";
+        row.innerHTML = `<td>${m.capteur}</td><td>${m.valeur}</td><td>${m.unite}</td><td>${m.heure}</td><td>${etat}</td>`;
+        tbody.prepend(row);
+        if (tbody.children.length > 20) tbody.removeChild(tbody.lastChild);
+      }
+
+      function ajouterAlerte(a) {
+        const tbody = document.querySelector("#alertes_table tbody");
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>${a.capteur}</td><td>${a.valeur}</td><td class="alerte">${a.niveau}</td><td>${a.message}</td><td>${a.heure}</td>`;
+        tbody.prepend(row);
+        if (tbody.children.length > 20) tbody.removeChild(tbody.lastChild);
+      }
+    </script>
+  </body>
+</html>

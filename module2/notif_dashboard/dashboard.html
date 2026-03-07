@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dashboard Temps Reel</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 900px;
+        margin: 2rem auto;
+      }
+      .carte {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 1rem;
+        display: inline-block;
+        min-width: 150px;
+        margin: 6px;
+        text-align: center;
+      }
+      .carte h3 {
+        margin: 0 0 6px;
+        color: #555;
+        font-size: 0.85em;
+      }
+      .carte .val {
+        font-size: 2em;
+        font-weight: bold;
+        color: #333;
+      }
+      #notifs {
+        border: 1px solid #ccc;
+        height: 200px;
+        overflow-y: auto;
+        padding: 8px;
+        background: #f9f9f9;
+        margin-top: 1rem;
+      }
+      .info {
+        color: #0066cc;
+      }
+      .succes {
+        color: #009900;
+      }
+      .warning {
+        color: #cc8800;
+      }
+      .erreur {
+        color: #cc0000;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Tableau de Bord - Temps Réel</h2>
+
+    <!-- Connexion utilisateur pour notifications personnalisées -->
+    <div>
+      User ID : <input id="uid" value="42" type="text" style="width: 80px" />
+      <button onclick="connecter()">S'abonner aux notifications</button>
+    </div>
+
+    <!-- Métriques -->
+    <h3>Métriques système</h3>
+    <div id="metriques">
+      <div class="carte">
+        <h3>CPU</h3>
+        <div class="val" id="cpu">--</div>
+        <small>%</small>
+      </div>
+      <div class="carte">
+        <h3>Mémoire</h3>
+        <div class="val" id="mem">--</div>
+        <small>%</small>
+      </div>
+      <div class="carte">
+        <h3>Connexions</h3>
+        <div class="val" id="conn">--</div>
+      </div>
+      <div class="carte">
+        <h3>Requêtes/s</h3>
+        <div class="val" id="req">--</div>
+      </div>
+      <div class="carte">
+        <h3>Mise à jour</h3>
+        <div class="val" id="heure" style="font-size: 0.9em">--</div>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    <h3>Notifications reçues</h3>
+    <div id="notifs"></div>
+
+    <script>
+      // === Tableau de bord SSE (ouvert pour tous) ===
+      const sse = new EventSource("/sse/dashboard");
+
+      sse.addEventListener("metriques", (e) => {
+        const d = JSON.parse(e.data);
+        document.getElementById("cpu").textContent = d.cpu;
+        document.getElementById("mem").textContent = d.memoire;
+        document.getElementById("conn").textContent = d.connexions;
+        document.getElementById("req").textContent = d.requetes;
+        document.getElementById("heure").textContent = d.heure.substring(
+          11,
+          19,
+        ); // HH:MM:SS
+      });
+
+      sse.onerror = () =>
+        console.warn("Dashboard SSE déconnecté, reconnexion...");
+
+      // === Notifications SSE personnalisées ===
+      let notifSSE = null;
+
+      function connecter() {
+        const uid = document.getElementById("uid").value.trim();
+        if (!uid) return;
+        if (notifSSE) notifSSE.close(); // Fermer une connexion précédente
+
+        notifSSE = new EventSource(`/sse/notifs/${uid}`);
+
+        notifSSE.addEventListener("connexion", (e) => {
+          const d = JSON.parse(e.data);
+          afficherNotif("info", "Système", d.message);
+        });
+
+        notifSSE.addEventListener("notification", (e) => {
+          const d = JSON.parse(e.data);
+          afficherNotif(d.niveau, d.titre, d.message);
+        });
+
+        notifSSE.addEventListener("ping", () => {
+          console.debug("Heartbeat SSE reçu");
+        });
+      }
+
+      function afficherNotif(niveau, titre, message) {
+        const div = document.getElementById("notifs");
+        const el = document.createElement("p");
+        el.className = niveau;
+        const heure = new Date().toLocaleTimeString();
+        el.innerHTML = `[${heure}] <b class="${niveau}">[${niveau.toUpperCase()}]</b> <b>${titre}</b> - ${message}`;
+        div.prepend(el); // Afficher en haut
+      }
+
+      // Log connection SSE dashboard
+      sse.addEventListener("connexion", (e) => {
+        console.log("Dashboard connecté", JSON.parse(e.data));
+      });
+    </script>
+  </body>
+</html>

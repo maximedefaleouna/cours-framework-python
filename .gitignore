@@ -1,0 +1,16 @@
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Tous les env dans n'importe quel sous-dossier
+**/venv/
+**/.venv/
+**/env/
+**/ENV/
+
+# Fichiers spécifiques aux venv
+**/pyvenv.cfg
+**/bin/
+**/Scripts/
