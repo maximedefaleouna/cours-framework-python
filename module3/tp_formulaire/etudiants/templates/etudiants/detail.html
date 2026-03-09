@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block title %}Détail de l'étudiant - Kara University{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <div class="row">
+    <div class="col-md-8">
+      <div class="card shadow">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+          <h4 class="mb-0">{{ etudiant.prenom }} {{ etudiant.nom }}</h4>
+          <span class="badge {% if etudiant.actif %}bg-success{% else %}bg-secondary{% endif %}">
+            {% if etudiant.actif %}Actif{% else %}Inactif{% endif %}
+          </span>
+        </div>
+        <div class="card-body">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <h6 class="text-muted">Matricule</h6>
+              <p><strong>{{ etudiant.matricule }}</strong></p>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-muted">Email</h6>
+              <p><a href="mailto:{{ etudiant.email }}">{{ etudiant.email }}</a></p>
+            </div>
+          </div>
+          
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <h6 class="text-muted">Date de naissance</h6>
+              <p>{{ etudiant.date_naissance|default:"Non renseignée"|date:"d/m/Y" }}</p>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-muted">Filière</h6>
+              <p>{{ etudiant.filiere.nom|default:"Non renseignée" }}</p>
+            </div>
+          </div>
+          
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <h6 class="text-muted">Année d'étude</h6>
+              <p>{{ etudiant.annee }}ème année</p>
+            </div>
+            <div class="col-md-6">
+              <h6 class="text-muted">Date d'inscription</h6>
+              <p>{{ etudiant.date_inscription|date:"d/m/Y" }}</p>
+            </div>
+          </div>
+          
+          <hr>
+          
+          <div class="row">
+            <div class="col-md-12">
+              <h5>Moyenne générale</h5>
+              <p class="display-4 {% if etudiant.moyenne >= 10 %}text-success{% else %}text-danger{% endif %}">
+                {{ etudiant.moyenne }}/20
+              </p>
+              {% if etudiant.moyenne >= 10 %}
+                <span class="badge bg-success">Admis</span>
+              {% else %}
+                <span class="badge bg-danger">Non admis</span>
+              {% endif %}
+            </div>
+          </div>
+          
+          {% if etudiant.photo %}
+          <div class="row mt-4">
+            <div class="col-md-12">
+              <h6 class="text-muted">Photo</h6>
+              <img src="{{ etudiant.photo.url }}" alt="{{ etudiant.nom }}" class="img-thumbnail" style="max-width: 200px;">
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        <div class="card-footer">
+          <a href="{% url 'etudiants:modifier' etudiant.pk %}" class="btn btn-warning">
+            <i class="bi bi-pencil"></i> Modifier
+          </a>
+          <a href="{% url 'etudiants:liste' %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour à la liste
+          </a>
+          <a href="{% url 'etudiants:supprimer' etudiant.pk %}" class="btn btn-danger float-end">
+            <i class="bi bi-trash"></i> Supprimer
+          </a>
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-md-4">
+      <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">Notes</h5>
+        </div>
+        <div class="card-body">
+          {% if etudiant.notes.all %}
+            <ul class="list-group list-group-flush">
+              {% for note in etudiant.notes.all %}
+              <li class="list-group-item d-flex justify-content-between align-items-center">
+                {{ note.matiere }}
+                <span class="badge {% if note.valeur >= 10 %}bg-success{% else %}bg-danger{% endif %} rounded-pill">
+                  {{ note.valeur }}/20
+                </span>
+              </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-muted">Aucune note enregistrée</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

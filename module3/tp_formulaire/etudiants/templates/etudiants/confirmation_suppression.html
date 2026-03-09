@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Confirmer la suppression - Kara University{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow border-danger">
+        <div class="card-header bg-danger text-white">
+          <h4 class="mb-0">Confirmer la suppression</h4>
+        </div>
+        <div class="card-body text-center">
+          <h5 class="mb-3">Êtes-vous sûr de vouloir supprimer cet étudiant ?</h5>
+          <div class="alert alert-warning" role="alert">
+            <strong>{{ etudiant.prenom }} {{ etudiant.nom }}</strong><br>
+            Matricule : {{ etudiant.matricule }}<br>
+            Filière : {{ etudiant.filiere.code|default:"N/A" }}
+          </div>
+          <p class="text-muted">Cette action est irréversible.</p>
+          
+          <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger me-2">
+              <i class="bi bi-trash"></i> Oui, supprimer
+            </button>
+            <a href="{% url 'etudiants:liste' %}" class="btn btn-secondary">
+              <i class="bi bi-arrow-left"></i> Annuler
+            </a>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

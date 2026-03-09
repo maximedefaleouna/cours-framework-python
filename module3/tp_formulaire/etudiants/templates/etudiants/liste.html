@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}Liste des étudiants - Kara University{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Liste des Étudiants</h1>
+    <a href="{% url 'etudiants:creer' %}" class="btn btn-primary">
+      <i class="bi bi-plus-circle"></i> Ajouter un étudiant
+    </a>
+  </div>
+
+  <!-- Formulaire de recherche -->
+  <form method="get" class="mb-4">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <input 
+          type="text" 
+          name="q" 
+          class="form-control" 
+          placeholder="Rechercher par nom, prénom ou matricule"
+          value="{{ recherche }}"
+        >
+      </div>
+      <div class="col-md-4">
+        <select name="filiere" class="form-select">
+          <option value="">Toutes les filières</option>
+          {% for f in filieres %}
+          <option value="{{ f.code }}" {% if filiere == f.code %}selected{% endif %}>
+            {{ f.nom }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-dark w-100">Rechercher</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- Statistiques -->
+  <div class="alert alert-info">
+    <strong>{{ total }}</strong> étudiant(s) trouvé(s)
+    {% if recherche %} pour la recherche "<strong>{{ recherche }}</strong>"{% endif %}
+    {% if filiere %} en filière "<strong>{{ filiere }}</strong>"{% endif %}
+  </div>
+
+  <!-- Tableau des étudiants -->
+  <div class="table-responsive">
+    <table class="table table-hover table-striped">
+      <thead class="table-dark">
+        <tr>
+          <th>Matricule</th>
+          <th>Nom</th>
+          <th>Prénom</th>
+          <th>Email</th>
+          <th>Filière</th>
+          <th>Année</th>
+          <th>Moyenne</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for etudiant in etudiants %}
+        <tr>
+          <td><strong>{{ etudiant.matricule }}</strong></td>
+          <td>{{ etudiant.nom|upper }}</td>
+          <td>{{ etudiant.prenom }}</td>
+          <td>{{ etudiant.email }}</td>
+          <td>{{ etudiant.filiere.code|default:"N/A" }}</td>
+          <td>{{ etudiant.annee }}ème année</td>
+          <td>
+            {% if etudiant.moyenne >= 10 %}
+              <span class="badge bg-success">{{ etudiant.moyenne }}/20</span>
+            {% else %}
+              <span class="badge bg-danger">{{ etudiant.moyenne }}/20</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if etudiant.actif %}
+              <span class="badge bg-success">Actif</span>
+            {% else %}
+              <span class="badge bg-secondary">Inactif</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="btn-group btn-group-sm" role="group">
+              <a href="{% url 'etudiants:detail' etudiant.pk %}" class="btn btn-info btn-sm">
+                <i class="bi bi-eye"></i> Voir
+              </a>
+              <a href="{% url 'etudiants:modifier' etudiant.pk %}" class="btn btn-warning btn-sm">
+                <i class="bi bi-pencil"></i> Modifier
+              </a>
+              <a href="{% url 'etudiants:supprimer' etudiant.pk %}" class="btn btn-danger btn-sm" 
+                 onclick="return confirm('Êtes-vous sûr de vouloir supprimer cet étudiant ?')">
+                <i class="bi bi-trash"></i> Supprimer
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9" class="text-center text-muted py-4">
+            Aucun étudiant trouvé
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if etudiants.has_other_pages %}
+  <nav aria-label="Pagination" class="mt-4">
+    <ul class="pagination justify-content-center">
+      {% if etudiants.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page=1&q={{ recherche }}&filiere={{ filiere }}">Première</a>
+      </li>
+      <li class="page-item">
+        <a class="page-link" href="?page={{ etudiants.previous_page_number }}&q={{ recherche }}&filiere={{ filiere }}">Précédente</a>
+      </li>
+      {% endif %}
+
+      <li class="page-item active">
+        <span class="page-link">
+          Page {{ etudiants.number }} sur {{ etudiants.paginator.num_pages }}
+        </span>
+      </li>
+
+      {% if etudiants.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ etudiants.next_page_number }}&q={{ recherche }}&filiere={{ filiere }}">Suivante</a>
+      </li>
+      <li class="page-item">
+        <a class="page-link" href="?page={{ etudiants.paginator.num_pages }}&q={{ recherche }}&filiere={{ filiere }}">Dernière</a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}
